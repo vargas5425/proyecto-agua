@@ -1,0 +1,202 @@
+import express from 'express';
+import cors from 'cors';
+import {
+  Comunidad,
+  CuerpoDeAgua,
+  Departamento,
+  Muestreo,
+  Municipio,
+  SalidaDeCampo,
+} from './domain/entities/modelos';
+import {
+  CuerpoDeAguaRepository,
+  MuestreoRepository,
+  SalidaDeCampoRepository,
+  UbicacionRepository,
+} from './domain/repositories/repositorios';
+import { GestionarSalidaCampoUseCase } from './application/use-cases/gestionar-salida-campo.use-case';
+import { RegistrarMuestreoUseCase } from './application/use-cases/registrar-muestreo.use-case';
+import { LiberarContenidoPublicoUseCase } from './application/use-cases/liberar-contenido-publico.use-case';
+import { GestionarUbicacionesUseCase } from './application/use-cases/gestionar-ubicaciones.use-case';
+import { pool } from './infrastructure/db/pool';
+import {
+  PostgresCuerpoDeAguaRepository,
+  PostgresMuestreoRepository,
+  PostgresSalidaDeCampoRepository,
+  PostgresUbicacionRepository,
+} from './infrastructure/db/postgres-repositorios';
+import { OperacionesController } from './presentation/http/controllers/operaciones.controller';
+import { UbicacionesController } from './presentation/http/controllers/ubicaciones.controller';
+import { crearRutasOperaciones } from './presentation/http/routes/operaciones.routes';
+import { crearRutasUbicaciones } from './presentation/http/routes/ubicaciones.routes';
+import { extraerUsuarioSimulado } from './presentation/http/middlewares/rol.middleware';
+import { manejarErrores } from './presentation/http/middlewares/error.middleware';
+
+export function createApp() {
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json());
+  app.use(extraerUsuarioSimulado);
+
+  const usarPostgres = process.env.USE_POSTGRES === 'true';
+
+  const salidas = new Map<string, SalidaDeCampo>();
+  const departamentos = new Map<string, Departamento>();
+  const municipios = new Map<string, Municipio>();
+  const comunidades = new Map<string, Comunidad>();
+  const cuerpos = new Map<string, CuerpoDeAgua>([
+    [
+      'cuerpo-1',
+      {
+        id: 'cuerpo-1',
+        comunidadId: 'com-1',
+        nombre: 'Río Piraí',
+        tipo: 'RIO',
+        latitud: -17.7833,
+        longitud: -63.1821,
+        estadoActual: 'SIN_DATOS',
+        publicado: false,
+        galeria: [],
+      },
+    ],
+  ]);
+  const muestreos: Muestreo[] = [];
+
+  const ubicacionRepo: UbicacionRepository = usarPostgres
+    ? new PostgresUbicacionRepository(pool)
+    : {
+        listarDepartamentos: async () => Array.from(departamentos.values()),
+        crearDepartamento: async (dep) => {
+          departamentos.set(dep.id, dep);
+          return dep;
+        },
+        actualizarDepartamento: async (dep) => {
+          departamentos.set(dep.id, dep);
+          return dep;
+        },
+        listarMunicipios: async (departamentoId) =>
+          Array.from(municipios.values()).filter(
+            (m) => !departamentoId || m.departamentoId === departamentoId
+          ),
+        crearMunicipio: async (mun) => {
+          municipios.set(mun.id, mun);
+          return mun;
+        },
+        actualizarMunicipio: async (mun) => {
+          municipios.set(mun.id, mun);
+          return mun;
+        },
+        listarComunidades: async (municipioId) =>
+          Array.from(comunidades.values()).filter(
+            (c) => !municipioId || c.municipioId === municipioId
+          ),
+        crearComunidad: async (com) => {
+          comunidades.set(com.id, com);
+          return com;
+        },
+        actualizarComunidad: async (com) => {
+          comunidades.set(com.id, com);
+          return com;
+        },
+      };
+
+  const salidaRepo: SalidaDeCampoRepository = usarPostgres
+    ? new PostgresSalidaDeCampoRepository(pool)
+    : {
+        crear: async (s: SalidaDeCampo) => {
+          salidas.set(s.id, s);
+          return s;
+        },
+        actualizar: async (s: SalidaDeCampo) => {
+          salidas.set(s.id, s);
+          return s;
+        },
+        eliminar: async (id: string) => {
+          salidas.delete(id);
+        },
+        buscarPorId: async (id: string) => salidas.get(id) ?? null,
+        contarMuestreos: async (salidaId: string) =>
+          muestreos.filter((m) => m.salidaCampoId === salidaId).length,
+        listarConFiltros: async () => Array.from(salidas.values()),
+      };
+
+  const cuerpoRepo: CuerpoDeAguaRepository = usarPostgres
+    ? new PostgresCuerpoDeAguaRepository(pool)
+    : {
+        crear: async (c: CuerpoDeAgua) => {
+          cuerpos.set(c.id, c);
+          return c;
+        },
+        actualizar: async (c: CuerpoDeAgua) => {
+          cuerpos.set(c.id, c);
+          return c;
+        },
+        buscarPorId: async (id: string) => cuerpos.get(id) ?? null,
+        listarTodos: async () => Array.from(cuerpos.values()),
+        listarPublicos: async () =>
+          Array.from(cuerpos.values()).filter((c) => c.publicado),
+      };
+
+  const muestreoRepo: MuestreoRepository = usarPostgres
+    ? new PostgresMuestreoRepository(pool)
+    : {
+        crear: async (m: Muestreo) => {
+          muestreos.push(m);
+          return m;
+        },
+        marcarPublicado: async (muestreoId: string, publicado: boolean) => {
+          const encontrado = muestreos.find((m) => m.id === muestreoId);
+          if (encontrado) {
+            encontrado.publicado = publicado;
+          }
+        },
+        listarPorCuerpoAgua: async (cuerpoAguaId: string, soloPublicados: boolean) =>
+          muestreos.filter(
+            (m) => m.cuerpoAguaId === cuerpoAguaId && (!soloPublicados || m.publicado)
+          ),
+        listarPorComunidad: async () => muestreos,
+      };
+
+  const gestionarSalidaUseCase = new GestionarSalidaCampoUseCase(salidaRepo);
+  const registrarMuestreoUseCase = new RegistrarMuestreoUseCase(
+    salidaRepo,
+    cuerpoRepo,
+    muestreoRepo
+  );
+  const liberarContenidoUseCase = new LiberarContenidoPublicoUseCase(
+    cuerpoRepo,
+    muestreoRepo
+  );
+  const gestionarUbicacionesUseCase = new GestionarUbicacionesUseCase(
+    ubicacionRepo,
+    cuerpoRepo
+  );
+
+  const operacionesController = new OperacionesController(
+    gestionarSalidaUseCase,
+    registrarMuestreoUseCase,
+    liberarContenidoUseCase,
+    cuerpoRepo,
+    muestreoRepo
+  );
+
+  const ubicacionesController = new UbicacionesController(
+    gestionarUbicacionesUseCase
+  );
+
+  app.get('/health', (_req, res) => {
+    res.status(200).json({
+      service: 'backend-admin',
+      architecture: ['domain', 'application', 'infrastructure', 'presentation'],
+      persistence: usarPostgres ? 'postgresql' : 'memory',
+      status: 'ok',
+    });
+  });
+
+  app.use('/api', crearRutasOperaciones(operacionesController));
+  app.use('/api', crearRutasUbicaciones(ubicacionesController));
+  app.use(manejarErrores);
+
+  return app;
+}

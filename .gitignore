@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+*/node_modules/
+
+# Certificados y llaves privadas (¡NUNCA SUBIR!)
+certs/
+*.key
+*.csr
+*.crt
+
+# Logs
+*.log
+npm-debug.log*
+
+# Entornos
+.env
+.env.local
+
+# Builds
+dist/
+build/
+
+# Sistema
+.DS_Store
+Thumbs.db
