@@ -1,6 +1,17 @@
 import type { CuerpoDeAguaPublico } from '../types/agua';
 
+export type RolUsuario = 'ADMINISTRADOR' | 'TECNICO';
+
+export interface SesionUsuario {
+  id: string;
+  nombre: string;
+  correo: string;
+  rol: RolUsuario;
+  activo: boolean;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+const SESSION_STORAGE_KEY = 'calidad_agua_sesion';
 
 const DATOS_EJEMPLO_PUBLICOS: CuerpoDeAguaPublico[] = [
   {
@@ -36,6 +47,43 @@ const DATOS_EJEMPLO_PUBLICOS: CuerpoDeAguaPublico[] = [
     ],
   },
 ];
+
+export function obtenerSesionGuardada(): SesionUsuario | null {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SesionUsuario;
+    if (!parsed?.id || !parsed?.rol) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarSesion(sesion: SesionUsuario): void {
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sesion));
+}
+
+export function cerrarSesion(): void {
+  localStorage.removeItem(SESSION_STORAGE_KEY);
+}
+
+export async function iniciarSesion(correo: string, password: string): Promise<SesionUsuario> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ correo, password }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.usuario) {
+    throw new Error(data.error || 'No se pudo iniciar sesión.');
+  }
+
+  const usuario = data.usuario as SesionUsuario;
+  guardarSesion(usuario);
+  return usuario;
+}
 
 export async function obtenerCuerposDeAguaPublicos(): Promise<CuerpoDeAguaPublico[]> {
   try {

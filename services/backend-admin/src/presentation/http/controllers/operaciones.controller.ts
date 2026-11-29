@@ -2,7 +2,11 @@ import { NextFunction, Response } from 'express';
 import { GestionarSalidaCampoUseCase } from '../../../application/use-cases/gestionar-salida-campo.use-case';
 import { RegistrarMuestreoUseCase } from '../../../application/use-cases/registrar-muestreo.use-case';
 import { LiberarContenidoPublicoUseCase } from '../../../application/use-cases/liberar-contenido-publico.use-case';
-import { CuerpoDeAguaRepository, MuestreoRepository } from '../../../domain/repositories/repositorios';
+import {
+  CuerpoDeAguaRepository,
+  MuestreoRepository,
+  UbicacionRepository,
+} from '../../../domain/repositories/repositorios';
 import { RequestConUsuario } from '../middlewares/rol.middleware';
 
 export class OperacionesController {
@@ -11,7 +15,8 @@ export class OperacionesController {
     private readonly registrarMuestreoUseCase: RegistrarMuestreoUseCase,
     private readonly liberarContenidoUseCase: LiberarContenidoPublicoUseCase,
     private readonly cuerpoRepo: CuerpoDeAguaRepository,
-    private readonly muestreoRepo: MuestreoRepository
+    private readonly muestreoRepo: MuestreoRepository,
+    private readonly ubicacionRepo: UbicacionRepository
   ) {}
 
   crearSalidaCampo = async (
@@ -136,7 +141,17 @@ export class OperacionesController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const cuerposPublicos = await this.cuerpoRepo.listarPublicos();
+      const [cuerposPublicos, departamentos, municipios, comunidades] = await Promise.all([
+        this.cuerpoRepo.listarPublicos(),
+        this.ubicacionRepo.listarDepartamentos(),
+        this.ubicacionRepo.listarMunicipios(),
+        this.ubicacionRepo.listarComunidades(),
+      ]);
+
+      const depPorId = new Map(departamentos.map((d) => [d.id, d.nombre]));
+      const munPorId = new Map(municipios.map((m) => [m.id, m]));
+      const comPorId = new Map(comunidades.map((c) => [c.id, c]));
+
       const resultado = await Promise.all(
         cuerposPublicos.map(async (cuerpo) => {
           const muestreosPublicados = await this.muestreoRepo.listarPorCuerpoAgua(
@@ -145,13 +160,19 @@ export class OperacionesController {
           );
           const galeriaMuestreos = muestreosPublicados.flatMap((m) => m.galeria);
 
+          const comunidadObj = comPorId.get(cuerpo.comunidadId);
+          const municipioObj = comunidadObj ? munPorId.get(comunidadObj.municipioId) : undefined;
+          const departamentoNombre = municipioObj
+            ? depPorId.get(municipioObj.departamentoId) ?? 'Sin departamento'
+            : 'Sin departamento';
+
           return {
             id: cuerpo.id,
             nombre: cuerpo.nombre,
             tipo: cuerpo.tipo,
-            departamento: 'Santa Cruz',
-            municipio: 'Santa Cruz de la Sierra',
-            comunidad: cuerpo.comunidadId,
+            departamento: departamentoNombre,
+            municipio: municipioObj?.nombre ?? 'Sin municipio',
+            comunidad: comunidadObj?.nombre ?? cuerpo.comunidadId,
             latitud: cuerpo.latitud,
             longitud: cuerpo.longitud,
             estadoActual: cuerpo.estadoActual,
@@ -195,7 +216,6 @@ export class OperacionesController {
           ? req.query.cuerpoAguaId.trim()
           : undefined;
 
-      // Si es TECNICO, solo ve sus salidas asignadas; si es ADMINISTRADOR, puede filtrar por técnico opcional
       const tecnicoId =
         rol === 'TECNICO'
           ? usuarioId

@@ -1,24 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LiberarPublicacionForm } from './components/LiberarPublicacionForm';
 import { MuestreoForm } from './components/MuestreoForm';
+import { ReporteComunidadPanel } from './components/ReporteComunidadPanel';
 import { SalidaCampoForm } from './components/SalidaCampoForm';
 import { SalidasCampoList } from './components/SalidasCampoList';
 import { UbicacionesCuerposPanel } from './components/UbicacionesCuerposPanel';
-import type { RolUsuario } from './services/adminApi';
+import { UsuariosPanel } from './components/UsuariosPanel';
+import {
+  cerrarSesion,
+  obtenerSesionGuardada,
+  type SesionUsuario,
+} from './services/adminApi';
 
 const CUERPO_PIRAI_ID = '50000000-0000-4000-8000-000000000001';
-const TECNICO_DEMO_ID = '40000000-0000-4000-8000-000000000002';
+const SALIDA_DEMO_ID = '885845d5-aabf-4289-92db-d42390f59e96';
 
 export function App() {
-  const [rol, setRol] = useState<RolUsuario>('ADMINISTRADOR');
+  const [sesion] = useState<SesionUsuario | null>(() => obtenerSesionGuardada());
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [recargaSalidas, setRecargaSalidas] = useState(0);
 
-  const [tecnicoId, setTecnicoId] = useState(TECNICO_DEMO_ID);
+  const [tecnicoId, setTecnicoId] = useState(() =>
+    sesion?.rol === 'TECNICO' ? sesion.id : '40000000-0000-4000-8000-000000000002'
+  );
   const [cuerpoAguaId, setCuerpoAguaId] = useState(CUERPO_PIRAI_ID);
-  const [salidaCampoId, setSalidaCampoId] = useState('885845d5-aabf-4289-92db-d42390f59e96');
+  const [salidaCampoId, setSalidaCampoId] = useState(SALIDA_DEMO_ID);
   const [muestreoId, setMuestreoId] = useState('');
+
+  useEffect(() => {
+    if (!sesion) {
+      window.location.replace('/login');
+    }
+  }, [sesion]);
 
   const mostrarExito = (msg: string) => {
     setError('');
@@ -30,30 +44,38 @@ export function App() {
     setError(msg);
   };
 
+  const handleLogout = () => {
+    cerrarSesion();
+    window.location.replace('/login');
+  };
+
+  if (!sesion) {
+    return null;
+  }
+
+  const esAdmin = sesion.rol === 'ADMINISTRADOR';
+
   return (
     <main className="app-container">
       <header className="topbar">
         <div>
-          <h1 className="topbar-title">Panel Operativo · Calidad del Agua</h1>
+          <h1 className="topbar-title">
+            {esAdmin
+              ? 'Panel Administrativo · Calidad del Agua'
+              : 'Panel Operativo Técnico · Calidad del Agua'}
+          </h1>
           <div className="topbar-subtitle">
-            Salidas de campo, captura de evidencias multimedia y liberación pública
+            {sesion.nombre} · {sesion.correo}
           </div>
         </div>
 
-        <div className="role-switcher" role="tablist" aria-label="Rol activo">
-          <button
-            type="button"
-            className={`role-btn ${rol === 'ADMINISTRADOR' ? 'active' : ''}`}
-            onClick={() => setRol('ADMINISTRADOR')}
-          >
-            ADMINISTRADOR
-          </button>
-          <button
-            type="button"
-            className={`role-btn ${rol === 'TECNICO' ? 'active' : ''}`}
-            onClick={() => setRol('TECNICO')}
-          >
-            TÉCNICO
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <a href="/" className="role-btn" style={{ textDecoration: 'none' }}>
+            Portal Público
+          </a>
+          <span className="badge-step">{sesion.rol}</span>
+          <button type="button" className="role-btn" onClick={handleLogout}>
+            Cerrar sesión
           </button>
         </div>
       </header>
@@ -61,7 +83,7 @@ export function App() {
       {mensaje && <div className="alert alert-success">{mensaje}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      {rol === 'ADMINISTRADOR' ? (
+      {esAdmin ? (
         <>
           <div className="grid-two">
             <SalidaCampoForm
@@ -96,6 +118,17 @@ export function App() {
             onError={mostrarError}
           />
 
+          <ReporteComunidadPanel onSuccess={mostrarExito} onError={mostrarError} />
+
+          <UsuariosPanel
+            onSeleccionarTecnico={(id) => {
+              setTecnicoId(id);
+              mostrarExito(`Técnico ${id} seleccionado.`);
+            }}
+            onSuccess={mostrarExito}
+            onError={mostrarError}
+          />
+
           <SalidasCampoList
             rol="ADMINISTRADOR"
             tecnicoIdActivo={tecnicoId}
@@ -109,12 +142,11 @@ export function App() {
           <MuestreoForm
             salidaCampoId={salidaCampoId}
             cuerpoAguaId={cuerpoAguaId}
-            tecnicoId={tecnicoId}
+            tecnicoId={sesion.id}
             onSalidaCampoIdChange={setSalidaCampoId}
             onCuerpoAguaIdChange={setCuerpoAguaId}
-            onMuestreoRegistrado={(nuevoMuestreoId, cuerpoId) => {
+            onMuestreoRegistrado={(nuevoMuestreoId) => {
               setMuestreoId(nuevoMuestreoId);
-              setCuerpoAguaId(cuerpoId);
             }}
             onSuccess={mostrarExito}
             onError={mostrarError}
@@ -122,14 +154,14 @@ export function App() {
 
           <SalidasCampoList
             rol="TECNICO"
-            tecnicoIdActivo={tecnicoId}
+            tecnicoIdActivo={sesion.id}
             recargaKey={recargaSalidas}
             onSeleccionarParaMuestreo={(salida) => {
               setSalidaCampoId(salida.id);
               if (salida.cuerpoAguaIds[0]) {
                 setCuerpoAguaId(salida.cuerpoAguaIds[0]);
               }
-              mostrarExito(`Salida "${salida.descripcion}" cargada en el formulario de muestreo.`);
+              mostrarExito(`Salida "${salida.descripcion}" cargada para muestreo.`);
             }}
             onSuccess={mostrarExito}
             onError={mostrarError}

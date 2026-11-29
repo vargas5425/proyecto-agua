@@ -1,4 +1,5 @@
 import type { MedioAdjunto } from '../types/agua';
+import { resolverUrlMedia } from '../utils/media';
 
 interface GaleriaMultimediaProps {
   items: MedioAdjunto[];
@@ -16,18 +17,22 @@ export function GaleriaMultimedia({ items, tituloCuerpo }: GaleriaMultimediaProp
 
   return (
     <div className="galeria-grid">
-      {items.map((item) => (
-        <figure key={item.id} className="media-item" style={{ margin: 0 }}>
-          {item.tipo === 'VIDEO' ? (
-            <video src={item.url} controls preload="metadata" />
-          ) : (
-            <img src={item.url} alt={item.descripcion || tituloCuerpo} />
-          )}
-          <figcaption className="media-caption">
-            {item.descripcion || `${item.tipo} · ${tituloCuerpo}`}
-          </figcaption>
-        </figure>
-      ))}
+      {items.map((item) => {
+        const src = resolverUrlMedia(item.url);
+
+        return (
+          <figure key={item.id} className="media-item" style={{ margin: 0 }}>
+            {item.tipo === 'VIDEO' ? (
+              <video src={src} controls preload="metadata" />
+            ) : (
+              <img src={src} alt={item.descripcion || tituloCuerpo} />
+            )}
+            <figcaption className="media-caption">
+              {item.descripcion || `${item.tipo} · ${tituloCuerpo}`}
+            </figcaption>
+          </figure>
+        );
+      })}
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { NextFunction, Response } from 'express';
 import { GestionarUbicacionesUseCase } from '../../../application/use-cases/gestionar-ubicaciones.use-case';
+import { GenerarReporteComunidadUseCase } from '../../../application/use-cases/generar-reporte-comunidad.use-case';
 import { RequestConUsuario } from '../middlewares/rol.middleware';
 
 export class UbicacionesController {
   constructor(
-    private readonly gestionarUbicacionesUseCase: GestionarUbicacionesUseCase
+    private readonly gestionarUbicacionesUseCase: GestionarUbicacionesUseCase,
+    private readonly generarReporteComunidadUseCase?: GenerarReporteComunidadUseCase
   ) {}
 
   listarDepartamentos = async (
@@ -200,6 +202,24 @@ export class UbicacionesController {
         galeria: Array.isArray(req.body?.galeria) ? req.body.galeria : undefined,
       });
       res.status(200).json(actualizado);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  obtenerReporteComunidad = async (
+    req: RequestConUsuario,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!this.generarReporteComunidadUseCase) {
+        res.status(500).json({ error: 'Caso de uso de reporte no configurado.' });
+        return;
+      }
+      const comunidadId = String(req.query.comunidadId ?? req.params.comunidadId ?? '');
+      const reporte = await this.generarReporteComunidadUseCase.ejecutar(comunidadId);
+      res.status(200).json(reporte);
     } catch (error) {
       next(error);
     }

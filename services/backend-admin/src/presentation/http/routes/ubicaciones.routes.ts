@@ -70,5 +70,11 @@ export function crearRutasUbicaciones(controller: UbicacionesController): Router
     controller.actualizarCuerpoAgua
   );
 
+  router.get(
+    '/reportes/comunidad',
+    exigirRol('ADMINISTRADOR', 'TECNICO'),
+    controller.obtenerReporteComunidad
+  );
+
   return router;
 }

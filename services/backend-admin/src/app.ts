@@ -7,28 +7,36 @@ import {
   Muestreo,
   Municipio,
   SalidaDeCampo,
+  Usuario,
 } from './domain/entities/modelos';
 import {
   CuerpoDeAguaRepository,
   MuestreoRepository,
   SalidaDeCampoRepository,
   UbicacionRepository,
+  UsuarioRepository,
 } from './domain/repositories/repositorios';
 import { GestionarSalidaCampoUseCase } from './application/use-cases/gestionar-salida-campo.use-case';
 import { RegistrarMuestreoUseCase } from './application/use-cases/registrar-muestreo.use-case';
 import { LiberarContenidoPublicoUseCase } from './application/use-cases/liberar-contenido-publico.use-case';
 import { GestionarUbicacionesUseCase } from './application/use-cases/gestionar-ubicaciones.use-case';
+import { GenerarReporteComunidadUseCase } from './application/use-cases/generar-reporte-comunidad.use-case';
+import { GestionarUsuariosUseCase } from './application/use-cases/gestionar-usuarios.use-case';
 import { pool } from './infrastructure/db/pool';
 import {
   PostgresCuerpoDeAguaRepository,
   PostgresMuestreoRepository,
   PostgresSalidaDeCampoRepository,
   PostgresUbicacionRepository,
+  PostgresUsuarioRepository,
 } from './infrastructure/db/postgres-repositorios';
+import { AuthController } from './presentation/http/controllers/auth.controller';
 import { OperacionesController } from './presentation/http/controllers/operaciones.controller';
 import { UbicacionesController } from './presentation/http/controllers/ubicaciones.controller';
+import { UsuariosController } from './presentation/http/controllers/usuarios.controller';
 import { crearRutasOperaciones } from './presentation/http/routes/operaciones.routes';
 import { crearRutasUbicaciones } from './presentation/http/routes/ubicaciones.routes';
+import { crearRutasUsuarios } from './presentation/http/routes/usuarios.routes';
 import { extraerUsuarioSimulado } from './presentation/http/middlewares/rol.middleware';
 import { manejarErrores } from './presentation/http/middlewares/error.middleware';
 
@@ -62,6 +70,30 @@ export function createApp() {
     ],
   ]);
   const muestreos: Muestreo[] = [];
+  const usuarios = new Map<string, Usuario & { passwordHash?: string }>([
+    [
+      '40000000-0000-4000-8000-000000000001',
+      {
+        id: '40000000-0000-4000-8000-000000000001',
+        nombre: 'Administrador Local',
+        correo: 'admin@local.dev',
+        passwordHash: 'dev_placeholder_hash',
+        rol: 'ADMINISTRADOR',
+        activo: true,
+      },
+    ],
+    [
+      '40000000-0000-4000-8000-000000000002',
+      {
+        id: '40000000-0000-4000-8000-000000000002',
+        nombre: 'Técnico Local',
+        correo: 'tecnico@local.dev',
+        passwordHash: 'dev_placeholder_hash',
+        rol: 'TECNICO',
+        activo: true,
+      },
+    ],
+  ]);
 
   const ubicacionRepo: UbicacionRepository = usarPostgres
     ? new PostgresUbicacionRepository(pool)
@@ -134,8 +166,7 @@ export function createApp() {
         },
         buscarPorId: async (id: string) => cuerpos.get(id) ?? null,
         listarTodos: async () => Array.from(cuerpos.values()),
-        listarPublicos: async () =>
-          Array.from(cuerpos.values()).filter((c) => c.publicado),
+        listarPublicos: async () => Array.from(cuerpos.values()).filter((c) => c.publicado),
       };
 
   const muestreoRepo: MuestreoRepository = usarPostgres
@@ -158,6 +189,25 @@ export function createApp() {
         listarPorComunidad: async () => muestreos,
       };
 
+  const usuarioRepo: UsuarioRepository = usarPostgres
+    ? new PostgresUsuarioRepository(pool)
+    : {
+        crear: async (u: Usuario) => {
+          usuarios.set(u.id, u);
+          return u;
+        },
+        actualizar: async (u: Usuario) => {
+          usuarios.set(u.id, u);
+          return u;
+        },
+        buscarPorId: async (id: string) => usuarios.get(id) ?? null,
+        buscarPorCorreoConCredenciales: async (correo: string) =>
+          Array.from(usuarios.values()).find(
+            (u) => u.correo.toLowerCase() === correo.trim().toLowerCase()
+          ) ?? null,
+        listar: async () => Array.from(usuarios.values()),
+      };
+
   const gestionarSalidaUseCase = new GestionarSalidaCampoUseCase(salidaRepo);
   const registrarMuestreoUseCase = new RegistrarMuestreoUseCase(
     salidaRepo,
@@ -172,18 +222,30 @@ export function createApp() {
     ubicacionRepo,
     cuerpoRepo
   );
+  const generarReporteComunidadUseCase = new GenerarReporteComunidadUseCase(
+    muestreoRepo,
+    cuerpoRepo,
+    ubicacionRepo
+  );
+  const gestionarUsuariosUseCase = new GestionarUsuariosUseCase(usuarioRepo);
+
+  const authController = new AuthController(usuarioRepo);
 
   const operacionesController = new OperacionesController(
     gestionarSalidaUseCase,
     registrarMuestreoUseCase,
     liberarContenidoUseCase,
     cuerpoRepo,
-    muestreoRepo
+    muestreoRepo,
+    ubicacionRepo
   );
 
   const ubicacionesController = new UbicacionesController(
-    gestionarUbicacionesUseCase
+    gestionarUbicacionesUseCase,
+    generarReporteComunidadUseCase
   );
+
+  const usuariosController = new UsuariosController(gestionarUsuariosUseCase);
 
   app.get('/health', (_req, res) => {
     res.status(200).json({
@@ -194,8 +256,10 @@ export function createApp() {
     });
   });
 
+  app.post('/api/auth/login', authController.login);
   app.use('/api', crearRutasOperaciones(operacionesController));
   app.use('/api', crearRutasUbicaciones(ubicacionesController));
+  app.use('/api', crearRutasUsuarios(usuariosController));
   app.use(manejarErrores);
 
   return app;

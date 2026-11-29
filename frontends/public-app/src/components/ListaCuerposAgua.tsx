@@ -1,4 +1,5 @@
 import type { CuerpoDeAguaPublico, EstadoCalidadAgua } from '../types/agua';
+import { resolverUrlMedia } from '../utils/media';
 
 interface ListaCuerposAguaProps {
   cuerpos: CuerpoDeAguaPublico[];
@@ -31,7 +32,8 @@ export function ListaCuerposAgua({
       <h2 style={{ fontSize: '1.15rem', marginBottom: 12 }}>Cuerpos de Agua</h2>
       <div className="cuerpo-list">
         {cuerpos.map((cuerpo) => {
-          const primeraImagen = cuerpo.galeria.find((m) => m.tipo === 'IMAGEN')?.url;
+          const urlPortada = cuerpo.galeria.find((m) => m.tipo === 'IMAGEN')?.url;
+          const primeraImagen = urlPortada ? resolverUrlMedia(urlPortada) : undefined;
           const activa = seleccionadoId === cuerpo.id;
 
           return (
