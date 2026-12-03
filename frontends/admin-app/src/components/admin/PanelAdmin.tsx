@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import type { SesionUsuario } from '../../services/adminApi';
 import { SalidasCampoList } from '../tecnico/SalidasCampoList';
 import { LiberarPublicacionForm } from './LiberarPublicacionForm';
 import { ReporteComunidadPanel } from './ReporteComunidadPanel';
@@ -58,6 +59,7 @@ function ModalFlotante({ titulo, onClose, children }: ModalFlotanteProps) {
 }
 
 interface PanelAdminProps {
+  sesion: SesionUsuario;
   tecnicoId: string;
   cuerpoAguaId: string;
   muestreoId: string;
@@ -66,11 +68,13 @@ interface PanelAdminProps {
   onCuerpoAguaIdChange: (id: string) => void;
   onMuestreoIdChange: (id: string) => void;
   onSalidaCreada: (salidaId: string) => void;
+  onLogout: () => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
 }
 
 export function PanelAdmin({
+  sesion,
   tecnicoId,
   cuerpoAguaId,
   muestreoId,
@@ -79,82 +83,106 @@ export function PanelAdmin({
   onCuerpoAguaIdChange,
   onMuestreoIdChange,
   onSalidaCreada,
+  onLogout,
   onSuccess,
   onError,
 }: PanelAdminProps) {
   const [modalAbierto, setModalAbierto] = useState<ModalAdminTipo>(null);
 
   return (
-    <div className="form-stack">
-      {/* Barra de acciones que abren cada formulario/módulo en modal flotante */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-        }}
-      >
+    <div className="admin-shell">
+      <aside className="admin-sidebar">
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Acciones Administrativas</h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.88rem' }}>
-            Abre cualquier formulario o gestión en ventana flotante sin salir de la vista principal.
-          </p>
+          <div className="admin-brand">
+            <span>Calidad del Agua</span>
+          </div>
+
+          <nav className="admin-nav-list" aria-label="Navegación administrativa">
+            <button
+              type="button"
+              className={`admin-nav-btn ${modalAbierto === null ? 'active' : ''}`}
+              onClick={() => setModalAbierto(null)}
+            >
+              <span>Salidas de Campo</span>
+            </button>
+
+            <button
+              type="button"
+              className={`admin-nav-btn ${modalAbierto === 'cuerpos' ? 'active' : ''}`}
+              onClick={() => setModalAbierto('cuerpos')}
+            >
+              <span>Cuerpos de Agua y Localidades</span>
+            </button>
+
+            <button
+              type="button"
+              className={`admin-nav-btn ${modalAbierto === 'usuarios' ? 'active' : ''}`}
+              onClick={() => setModalAbierto('usuarios')}
+            >
+              <span>Usuarios y Técnicos</span>
+            </button>
+
+            <button
+              type="button"
+              className={`admin-nav-btn ${modalAbierto === 'reporte' ? 'active' : ''}`}
+              onClick={() => setModalAbierto('reporte')}
+            >
+              <span>Reporte Comunidad</span>
+            </button>
+
+            <button
+              type="button"
+              className={`admin-nav-btn ${modalAbierto === 'publicar' ? 'active' : ''}`}
+              onClick={() => setModalAbierto('publicar')}
+            >
+              <span>Liberar Contenido</span>
+            </button>
+          </nav>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="admin-sidebar-footer">
+          <a
+            href="/"
+            className="admin-nav-btn"
+            style={{ textDecoration: 'none' }}
+          >
+            <span>Portal Público</span>
+          </a>
+
+          <div className="admin-user-card">
+            <div style={{ fontWeight: 700, color: '#0f172a' }}>{sesion.nombre}</div>
+            <div style={{ color: '#475569', wordBreak: 'break-all' }}>{sesion.correo}</div>
+            <span
+              className="badge-step"
+              style={{ display: 'inline-block', marginTop: 6, fontSize: '0.7rem' }}
+            >
+              {sesion.rol}
+            </span>
+          </div>
+
           <button
             type="button"
-            className="btn-primary"
-            onClick={() => setModalAbierto('salida')}
+            className="admin-nav-btn"
+            onClick={onLogout}
           >
-            + Programar Salida
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => setModalAbierto('publicar')}
-          >
-            Liberar Contenido
-          </button>
-          <button
-            type="button"
-            className="role-btn"
-            style={{ border: '1px solid #cbd5e1', background: '#f8fafc' }}
-            onClick={() => setModalAbierto('cuerpos')}
-          >
-            Cuerpos de Agua y Localidades
-          </button>
-          <button
-            type="button"
-            className="role-btn"
-            style={{ border: '1px solid #cbd5e1', background: '#f8fafc' }}
-            onClick={() => setModalAbierto('usuarios')}
-          >
-            Usuarios
-          </button>
-          <button
-            type="button"
-            className="role-btn"
-            style={{ border: '1px solid #cbd5e1', background: '#f8fafc' }}
-            onClick={() => setModalAbierto('reporte')}
-          >
-            Reporte Comunidad
+            <span>↪</span>
+            <span>Cerrar sesión</span>
           </button>
         </div>
-      </div>
+      </aside>
 
-      {/* Vista principal: Salidas de Campo Programadas con paginación */}
-      <SalidasCampoList
-        rol="ADMINISTRADOR"
-        tecnicoIdActivo={tecnicoId}
-        recargaKey={recargaSalidas}
-        tamanoPagina={5}
-        onSuccess={onSuccess}
-        onError={onError}
-      />
+      <section className="admin-main">
+        <SalidasCampoList
+          rol="ADMINISTRADOR"
+          tecnicoIdActivo={tecnicoId}
+          recargaKey={recargaSalidas}
+          tamanoPagina={5}
+          onAbrirProgramarSalida={() => setModalAbierto('salida')}
+          onAbrirLiberarContenido={() => setModalAbierto('publicar')}
+          onSuccess={onSuccess}
+          onError={onError}
+        />
+      </section>
 
       {modalAbierto === 'salida' && (
         <ModalFlotante titulo="Programar Salida de Campo" onClose={() => setModalAbierto(null)}>
@@ -194,7 +222,7 @@ export function PanelAdmin({
 
       {modalAbierto === 'cuerpos' && (
         <ModalFlotante
-          titulo="Localidades y Cuerpos de Agua"
+          titulo="Cuerpos de Agua y Localidades"
           onClose={() => setModalAbierto(null)}
         >
           <UbicacionesCuerposPanel
@@ -210,7 +238,7 @@ export function PanelAdmin({
 
       {modalAbierto === 'usuarios' && (
         <ModalFlotante
-          titulo="Gestión de Usuarios"
+          titulo="Usuarios y Técnicos"
           onClose={() => setModalAbierto(null)}
         >
           <UsuariosPanel

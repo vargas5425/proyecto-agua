@@ -50,15 +50,44 @@ export function App() {
 
   const esAdmin = sesion.rol === 'ADMINISTRADOR';
 
+  if (esAdmin) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f172a', padding: '12px 16px 32px' }}>
+        <header className="admin-banner-header">
+          <h1>Panel Administrativo · Calidad del Agua</h1>
+        </header>
+
+        <div style={{ maxWidth: 1320, margin: '0 auto' }}>
+          {mensaje && <div className="alert alert-success">{mensaje}</div>}
+          {error && <div className="alert alert-error">{error}</div>}
+        </div>
+
+        <PanelAdmin
+          sesion={sesion}
+          tecnicoId={tecnicoId}
+          cuerpoAguaId={cuerpoAguaId}
+          muestreoId={muestreoId}
+          recargaSalidas={recargaSalidas}
+          onTecnicoIdChange={setTecnicoId}
+          onCuerpoAguaIdChange={setCuerpoAguaId}
+          onMuestreoIdChange={setMuestreoId}
+          onSalidaCreada={(nuevoId) => {
+            setSalidaCampoId(nuevoId);
+            setRecargaSalidas((k) => k + 1);
+          }}
+          onLogout={handleLogout}
+          onSuccess={mostrarExito}
+          onError={mostrarError}
+        />
+      </div>
+    );
+  }
+
   return (
     <main className="app-container">
       <header className="topbar">
         <div>
-          <h1 className="topbar-title">
-            {esAdmin
-              ? 'Panel Administrativo · Calidad del Agua'
-              : 'Panel Operativo Técnico · Calidad del Agua'}
-          </h1>
+          <h1 className="topbar-title">Panel Operativo Técnico · Calidad del Agua</h1>
           <div className="topbar-subtitle">
             {sesion.nombre} · {sesion.correo}
           </div>
@@ -78,41 +107,23 @@ export function App() {
       {mensaje && <div className="alert alert-success">{mensaje}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      {esAdmin ? (
-        <PanelAdmin
-          tecnicoId={tecnicoId}
-          cuerpoAguaId={cuerpoAguaId}
-          muestreoId={muestreoId}
-          recargaSalidas={recargaSalidas}
-          onTecnicoIdChange={setTecnicoId}
-          onCuerpoAguaIdChange={setCuerpoAguaId}
-          onMuestreoIdChange={setMuestreoId}
-          onSalidaCreada={(nuevoId) => {
-            setSalidaCampoId(nuevoId);
-            setRecargaSalidas((k) => k + 1);
-          }}
-          onSuccess={mostrarExito}
-          onError={mostrarError}
-        />
-      ) : (
-        <PanelTecnico
-          tecnicoId={sesion.id}
-          salidaCampoId={salidaCampoId}
-          cuerpoAguaId={cuerpoAguaId}
-          recargaKey={recargaSalidas}
-          onSalidaCampoIdChange={setSalidaCampoId}
-          onCuerpoAguaIdChange={setCuerpoAguaId}
-          onMuestreoRegistrado={(nuevoMuestreoId, cuerpoId) => {
-            setMuestreoId(nuevoMuestreoId);
-            if (cuerpoId) {
-              setCuerpoAguaId(cuerpoId);
-            }
-            setRecargaSalidas((k) => k + 1);
-          }}
-          onSuccess={mostrarExito}
-          onError={mostrarError}
-        />
-      )}
+      <PanelTecnico
+        tecnicoId={sesion.id}
+        salidaCampoId={salidaCampoId}
+        cuerpoAguaId={cuerpoAguaId}
+        recargaKey={recargaSalidas}
+        onSalidaCampoIdChange={setSalidaCampoId}
+        onCuerpoAguaIdChange={setCuerpoAguaId}
+        onMuestreoRegistrado={(nuevoMuestreoId, cuerpoId) => {
+          setMuestreoId(nuevoMuestreoId);
+          if (cuerpoId) {
+            setCuerpoAguaId(cuerpoId);
+          }
+          setRecargaSalidas((k) => k + 1);
+        }}
+        onSuccess={mostrarExito}
+        onError={mostrarError}
+      />
     </main>
   );
 }

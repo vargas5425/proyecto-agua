@@ -85,6 +85,20 @@ services:
       - public-app-b
       - admin-app
 
+  ci-cd:
+    build:
+      context: ./ci-cd
+      dockerfile: Dockerfile
+    container_name: calidad-agua-ci-cd
+    profiles: ["ci"]
+    working_dir: ${HOST_PROJECT_DIR:-/workspace}
+    environment:
+      HOST_PROJECT_DIR: ${HOST_PROJECT_DIR:-/workspace}
+    volumes:
+      - .:${HOST_PROJECT_DIR:-/workspace}
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["check"]
+
 volumes:
   pgdata:
   archivos_data:

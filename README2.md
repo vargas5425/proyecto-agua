@@ -75,5 +75,10 @@ docker compose logs --tail=30 backend-admin servicio-archivos nginx
 
 ## Criterio de CI/CD
 
-De acuerdo con las indicaciones, el enfoque prioriza que el proyecto sea autosuficiente al ejecutar `docker compose build` y `docker compose up -d`, **evitando *self-hosted runners* que obliguen a configurar o intervenir manualmente los contenedores una vez desplegados**.
+**solo verificacion y build de frontends**
 
+   `docker compose --profile ci run --rm ci-cd check` 
+
+**verificacion + actualizacion/despliegue de admin-app y public-app**
+
+   `docker compose --profile ci run --rm ci-cd deploy`
