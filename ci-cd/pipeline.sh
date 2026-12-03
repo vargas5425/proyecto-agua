@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -euo pipefail # se detiene si hay erores
 
 MODE="${1:-check}"
 PROJECT_NAME="calidad-agua"
@@ -21,7 +21,7 @@ run_unit_tests() {
   echo "[1/3] Ejecutando pruebas unitarias en ./services/backend-admin..."
   local src="${PROJECT_DIR}/services/backend-admin"
   if [ -f "${src}/package.json" ]; then
-    # Se copia a /tmp para no escribir node_modules (binarios Linux) en tu carpeta de Windows
+    # Se copia a /tmp para no escribir node_modules en la carpeta de Windows
     local tmp; tmp="$(mktemp -d)"
     tar -C "${src}" --exclude=node_modules -cf - . | tar -C "${tmp}" -xf -
     (
@@ -55,7 +55,7 @@ run_deploy() {
   dc up -d --no-deps backend-admin servicio-archivos public-app-a public-app-b admin-app
 
   echo "[DEPLOY] Recreando nginx..."
-  dc up -d --no-deps --force-recreate nginx
+  dc up -d --no-deps --force-recreate nginx # para que recree el contenedor y recargue la configuración (IPs)
 
   echo "[DEPLOY] Estado:"
   dc ps
