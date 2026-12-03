@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { programarSalidaCampo } from '../services/adminApi';
+import { programarSalidaCampo } from '../../services/adminApi';
 
 interface SalidaCampoFormProps {
   tecnicoId: string;

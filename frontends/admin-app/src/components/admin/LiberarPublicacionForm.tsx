@@ -3,8 +3,8 @@ import type { FormEvent } from 'react';
 import {
   liberarContenidoPublico,
   listarMuestreosPorCuerpoAgua,
-} from '../services/adminApi';
-import type { EstadoCalidadAgua, MuestreoResumen } from '../services/adminApi';
+} from '../../services/adminApi';
+import type { EstadoCalidadAgua, MuestreoResumen } from '../../services/adminApi';
 import { useEffect } from 'react';
 
 interface LiberarPublicacionFormProps {

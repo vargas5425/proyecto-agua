@@ -14,7 +14,7 @@ import {
   listarDepartamentos,
   listarMunicipios,
   subirArchivosMultimedia,
-} from '../services/adminApi';
+} from '../../services/adminApi';
 import type {
   Comunidad,
   CuerpoDeAgua,
@@ -22,7 +22,7 @@ import type {
   MedioAdjunto,
   Municipio,
   TipoCuerpoAgua,
-} from '../services/adminApi';
+} from '../../services/adminApi';
 
 interface UbicacionesCuerposPanelProps {
   onSeleccionarCuerpoAgua: (cuerpoId: string) => void;

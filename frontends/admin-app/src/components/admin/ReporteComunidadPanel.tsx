@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { listarComunidades, obtenerReporteComunidad } from '../services/adminApi';
-import type { Comunidad, ReporteComunidad } from '../services/adminApi';
+import { listarComunidades, obtenerReporteComunidad } from '../../services/adminApi';
+import type { Comunidad, ReporteComunidad } from '../../services/adminApi';
 
 interface ReporteComunidadPanelProps {
   onSuccess: (msg: string) => void;

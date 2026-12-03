@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { registrarMuestreo, subirArchivosMultimedia } from '../services/adminApi';
+import { registrarMuestreo, subirArchivosMultimedia } from '../../services/adminApi';
 
 interface MuestreoFormProps {
   salidaCampoId: string;
@@ -85,7 +85,7 @@ export function MuestreoForm({
     <form onSubmit={handleSubmit} className="card">
       <div className="card-header">
         <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Registrar Muestreo en Campo</h2>
-        <span className="badge-step">Paso 2 · Técnico</span>
+        <span className="badge-step">Técnico</span>
       </div>
 
       <div className="form-grid">

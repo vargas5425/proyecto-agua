@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LiberarPublicacionForm } from './components/LiberarPublicacionForm';
-import { MuestreoForm } from './components/MuestreoForm';
-import { ReporteComunidadPanel } from './components/ReporteComunidadPanel';
-import { SalidaCampoForm } from './components/SalidaCampoForm';
-import { SalidasCampoList } from './components/SalidasCampoList';
-import { UbicacionesCuerposPanel } from './components/UbicacionesCuerposPanel';
-import { UsuariosPanel } from './components/UsuariosPanel';
+import { PanelAdmin } from './components/admin/PanelAdmin';
+import { PanelTecnico } from './components/tecnico/PanelTecnico';
 import {
   cerrarSesion,
   obtenerSesionGuardada,
@@ -84,89 +79,39 @@ export function App() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {esAdmin ? (
-        <>
-          <div className="grid-two">
-            <SalidaCampoForm
-              tecnicoId={tecnicoId}
-              cuerpoAguaId={cuerpoAguaId}
-              onTecnicoIdChange={setTecnicoId}
-              onCuerpoAguaIdChange={setCuerpoAguaId}
-              onSalidaCreada={(nuevoId) => {
-                setSalidaCampoId(nuevoId);
-                setRecargaSalidas((k) => k + 1);
-              }}
-              onSuccess={mostrarExito}
-              onError={mostrarError}
-            />
-
-            <LiberarPublicacionForm
-              cuerpoAguaId={cuerpoAguaId}
-              muestreoId={muestreoId}
-              onCuerpoAguaIdChange={setCuerpoAguaId}
-              onMuestreoIdChange={setMuestreoId}
-              onSuccess={mostrarExito}
-              onError={mostrarError}
-            />
-          </div>
-
-          <UbicacionesCuerposPanel
-            onSeleccionarCuerpoAgua={(id) => {
-              setCuerpoAguaId(id);
-              mostrarExito(`Cuerpo de agua ${id} seleccionado.`);
-            }}
-            onSuccess={mostrarExito}
-            onError={mostrarError}
-          />
-
-          <ReporteComunidadPanel onSuccess={mostrarExito} onError={mostrarError} />
-
-          <UsuariosPanel
-            onSeleccionarTecnico={(id) => {
-              setTecnicoId(id);
-              mostrarExito(`Técnico ${id} seleccionado.`);
-            }}
-            onSuccess={mostrarExito}
-            onError={mostrarError}
-          />
-
-          <SalidasCampoList
-            rol="ADMINISTRADOR"
-            tecnicoIdActivo={tecnicoId}
-            recargaKey={recargaSalidas}
-            onSuccess={mostrarExito}
-            onError={mostrarError}
-          />
-        </>
+        <PanelAdmin
+          tecnicoId={tecnicoId}
+          cuerpoAguaId={cuerpoAguaId}
+          muestreoId={muestreoId}
+          recargaSalidas={recargaSalidas}
+          onTecnicoIdChange={setTecnicoId}
+          onCuerpoAguaIdChange={setCuerpoAguaId}
+          onMuestreoIdChange={setMuestreoId}
+          onSalidaCreada={(nuevoId) => {
+            setSalidaCampoId(nuevoId);
+            setRecargaSalidas((k) => k + 1);
+          }}
+          onSuccess={mostrarExito}
+          onError={mostrarError}
+        />
       ) : (
-        <>
-          <MuestreoForm
-            salidaCampoId={salidaCampoId}
-            cuerpoAguaId={cuerpoAguaId}
-            tecnicoId={sesion.id}
-            onSalidaCampoIdChange={setSalidaCampoId}
-            onCuerpoAguaIdChange={setCuerpoAguaId}
-            onMuestreoRegistrado={(nuevoMuestreoId) => {
-              setMuestreoId(nuevoMuestreoId);
-            }}
-            onSuccess={mostrarExito}
-            onError={mostrarError}
-          />
-
-          <SalidasCampoList
-            rol="TECNICO"
-            tecnicoIdActivo={sesion.id}
-            recargaKey={recargaSalidas}
-            onSeleccionarParaMuestreo={(salida) => {
-              setSalidaCampoId(salida.id);
-              if (salida.cuerpoAguaIds[0]) {
-                setCuerpoAguaId(salida.cuerpoAguaIds[0]);
-              }
-              mostrarExito(`Salida "${salida.descripcion}" cargada para muestreo.`);
-            }}
-            onSuccess={mostrarExito}
-            onError={mostrarError}
-          />
-        </>
+        <PanelTecnico
+          tecnicoId={sesion.id}
+          salidaCampoId={salidaCampoId}
+          cuerpoAguaId={cuerpoAguaId}
+          recargaKey={recargaSalidas}
+          onSalidaCampoIdChange={setSalidaCampoId}
+          onCuerpoAguaIdChange={setCuerpoAguaId}
+          onMuestreoRegistrado={(nuevoMuestreoId, cuerpoId) => {
+            setMuestreoId(nuevoMuestreoId);
+            if (cuerpoId) {
+              setCuerpoAguaId(cuerpoId);
+            }
+            setRecargaSalidas((k) => k + 1);
+          }}
+          onSuccess={mostrarExito}
+          onError={mostrarError}
+        />
       )}
     </main>
   );

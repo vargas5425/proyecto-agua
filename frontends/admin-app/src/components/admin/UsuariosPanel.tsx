@@ -5,8 +5,8 @@ import {
   cambiarEstadoUsuario,
   crearUsuario,
   listarUsuarios,
-} from '../services/adminApi';
-import type { RolUsuario, Usuario } from '../services/adminApi';
+} from '../../services/adminApi';
+import type { RolUsuario, Usuario } from '../../services/adminApi';
 
 interface UsuariosPanelProps {
   onSeleccionarTecnico?: (tecnicoId: string) => void;

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import controlImg from './assets/control.jfif';
 import { DetalleCuerpoAgua } from './components/DetalleCuerpoAgua';
 import { ListaCuerposAgua } from './components/ListaCuerposAgua';
 import { LoginView } from './components/LoginView';
@@ -12,24 +13,19 @@ import type { CuerpoDeAguaPublico } from './types/agua';
 
 function leerRutaActual(): string {
   const path = window.location.pathname;
-  if (path.length > 1 && path.endsWith('/')) {
-    return path.slice(0, -1);
-  }
+  if (path.length > 1 && path.endsWith('/')) return path.slice(0, -1);
   return path || '/';
 }
 
 export function App() {
   const [ruta, setRuta] = useState<string>(() => leerRutaActual());
   const [sesion, setSesion] = useState<SesionUsuario | null>(() => obtenerSesionGuardada());
-
   const [cuerpos, setCuerpos] = useState<CuerpoDeAguaPublico[]>([]);
   const [seleccionado, setSeleccionado] = useState<CuerpoDeAguaPublico | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    const onPopState = () => {
-      setRuta(leerRutaActual());
-    };
+    const onPopState = () => setRuta(leerRutaActual());
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -51,6 +47,19 @@ export function App() {
     setRuta(leerRutaActual());
   };
 
+  const handleClickInicio = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    navegarA('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClickCuerpos = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    window.history.pushState({}, '', '/cuerpos');
+    setRuta('/cuerpos');
+    document.getElementById('cuerpos')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const handleLoginExitoso = (usuario: SesionUsuario) => {
     setSesion(usuario);
     window.location.assign('/admin/');
@@ -64,122 +73,99 @@ export function App() {
 
   const esRutaLogin = ruta === '/login';
 
+  if (esRutaLogin) {
+    return (
+      <main className="public-container">
+        <LoginView onLoginExitoso={handleLoginExitoso} onVolverPublico={() => navegarA('/')} />
+      </main>
+    );
+  }
+
   return (
-    <main className="public-container">
-      <nav
-        aria-label="Navegación principal"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          padding: '12px 18px',
-          marginBottom: 18,
-          borderRadius: 12,
-          border: '1px solid #cbd5e1',
-          background: '#ffffff',
-        }}
-      >
-        <button
-          type="button"
+    <div className="landing-page">
+      {/* HEADER / NAVBAR */}
+      <header className="navbar">
+        <div
+          className="logo-container"
           onClick={() => navegarA('/')}
-          style={{
-            padding: '7px 12px',
-            borderRadius: 8,
-            border: '1px solid #cbd5e1',
-            background: ruta === '/' ? '#0f172a' : '#f8fafc',
-            color: ruta === '/' ? '#ffffff' : '#0f172a',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
+          style={{ cursor: 'pointer' }}
         >
-          Inicio
-        </button>
+          <span className="logo-text">Calidad-Agua</span>
+        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {sesion && (
-            <button
-              type="button"
-              onClick={() => navegarA('/admin')}
-              style={{
-                padding: '7px 12px',
-                borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: '#f8fafc',
-                color: '#0f172a',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Ir al Panel ({sesion.rol})
-            </button>
-          )}
+        <nav className="nav-links">
+          <a
+            href="/"
+            className={ruta === '/' ? 'active' : ''}
+            onClick={handleClickInicio}
+          >
+            Inicio
+          </a>
+          <a
+            href="/cuerpos"
+            className={ruta === '/cuerpos' ? 'active' : ''}
+            onClick={handleClickCuerpos}
+          >
+            Cuerpos de Agua
+          </a>
+        </nav>
 
-          {!sesion ? (
-            <button
-              type="button"
-              onClick={() => navegarA('/login')}
-              style={{
-                padding: '7px 14px',
-                borderRadius: 8,
-                border: 'none',
-                background: '#0284c7',
-                color: '#ffffff',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Login
-            </button>
+        <div className="nav-actions">
+          {sesion ? (
+            <>
+              <button type="button" className="btn-outline" onClick={() => navegarA('/admin')}>
+                Ir al Panel ({sesion.rol})
+              </button>
+              <button type="button" className="btn-danger" onClick={handleLogout}>
+                Cerrar sesión
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{
-                padding: '7px 12px',
-                borderRadius: 8,
-                border: '1px solid #fca5a5',
-                background: '#fee2e2',
-                color: '#991b1b',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Cerrar sesión
+            <button type="button" className="btn-primary" onClick={() => navegarA('/login')}>
+              Acceder al Sistema
             </button>
           )}
         </div>
-      </nav>
+      </header>
 
-      {esRutaLogin ? (
-        <LoginView
-          onLoginExitoso={handleLoginExitoso}
-          onVolverPublico={() => navegarA('/')}
-        />
-      ) : (
-        <>
-          <header className="public-header">
-            <h1 style={{ margin: 0, fontSize: '1.55rem' }}>Portal Público de Calidad del Agua</h1>
-            <p className="public-subtitle">
-              Estado hídrico, galería multimedia, artículos informativos e historial técnico liberado.
-            </p>
-          </header>
+      {/* HERO SECTION */}
+      <section className="hero-section">
+        <div className="hero-content">
+          <h1>Monitoreo Inteligente y Control de la Calidad del Agua</h1>
+          <p>
+            Una plataforma pública y centralizada para la consulta, trazabilidad y gestión ambiental en
+            comunidades.
+          </p>
+        </div>
+        <div className="hero-image-container">
+          <img src={controlImg} alt="Panel de Control AquaGuard" className="hero-image" />
+        </div>
+      </section>
 
+      {/* DASHBOARD SECTION (Tarjetas) */}
+      <section className="dashboard-section" id="cuerpos">
+        <div className="dashboard-card">
           {cargando ? (
-            <p>Cargando cuerpos de agua...</p>
+            <p style={{ padding: '20px' }}>Cargando cuerpos de agua...</p>
           ) : (
-            <div className="public-layout">
-              <ListaCuerposAgua
-                cuerpos={cuerpos}
-                seleccionadoId={seleccionado?.id ?? null}
-                onSeleccionar={setSeleccionado}
-              />
-              <DetalleCuerpoAgua cuerpo={seleccionado} />
+            <div className="dashboard-grid">
+              {/* Columna Izquierda: Lista */}
+              <div className="col-list">
+                <ListaCuerposAgua
+                  cuerpos={cuerpos}
+                  seleccionadoId={seleccionado?.id ?? null}
+                  onSeleccionar={setSeleccionado}
+                />
+              </div>
+              {/* Columna Derecha: Detalle */}
+              <div className="col-detail">
+                <DetalleCuerpoAgua cuerpo={seleccionado} />
+              </div>
             </div>
           )}
-        </>
-      )}
-    </main>
+        </div>
+      </section>
+    </div>
   );
 }
 

@@ -20,7 +20,10 @@ export function DetalleCuerpoAgua({ cuerpo }: DetalleCuerpoAguaProps) {
     <section className="detalle-card">
       <h2 style={{ fontSize: '1.3rem', marginBottom: 4 }}>{cuerpo.nombre}</h2>
       <p className="cuerpo-meta">
-        Coordenadas: {cuerpo.latitud}, {cuerpo.longitud} · Comunidad: {cuerpo.comunidad}
+        <b>Coordenadas: </b> {cuerpo.latitud}, {cuerpo.longitud}
+      </p>
+      <p className="cuerpo-meta">
+        <b>Comunidad: </b> {cuerpo.comunidad}
       </p>
 
       {cuerpo.articuloInformativo && (
